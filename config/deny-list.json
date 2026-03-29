@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "protect-wan-interface",
+      "description": "Prevent disabling or deleting rules on the WAN interface",
+      "match": {
+        "tools": ["firewall_delete_rule", "firewall_update_rule"],
+        "params": { "interface": ["wan", "WAN"] }
+      },
+      "condition": "interface_is_wan"
+    },
+    {
+      "id": "protect-management-interface",
+      "description": "Prevent disabling or deleting the management interface rules",
+      "match": {
+        "tools": ["firewall_delete_rule", "firewall_update_rule"],
+        "params": {}
+      },
+      "condition": "interface_is_management"
+    },
+    {
+      "id": "protect-api-access",
+      "description": "Prevent deleting rules that permit API access to OPNsense",
+      "match": {
+        "tools": ["firewall_delete_rule"],
+        "params": {}
+      },
+      "condition": "rule_permits_api_access"
+    },
+    {
+      "id": "no-bulk-delete",
+      "description": "Prevent rapid bulk deletions on the same interface (>3 in 60s)",
+      "match": {
+        "tools": ["firewall_delete_rule", "dhcp_delete_static_map", "dns_delete_override"],
+        "params": {}
+      },
+      "condition": "bulk_operation"
+    }
+  ]
+}

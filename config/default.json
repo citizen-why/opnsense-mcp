@@ -1,0 +1,13 @@
+{
+  "opnsense_host": "https://10.0.0.1",
+  "management_interface": "LAN",
+  "management_subnet": "10.0.0.0/24",
+  "opnsense_ip": "10.0.0.1",
+  "api_port": 443,
+  "workstation_subnet": "10.0.0.0/24",
+  "ca_cert_path": "~/.local/share/opnsense-mcp/ca.pem",
+  "audit_log_path": "~/.local/share/opnsense-mcp/audit.jsonl",
+  "backup_path": "~/.local/share/opnsense-mcp/backups",
+  "api_timeout_ms": 30000,
+  "max_pagination_rows": 1000
+}
