@@ -1,0 +1,74 @@
+import type { OPNsenseClient } from "../api/client.js";
+import type { ToolDefinition, Classification } from "../security/classify.js";
+import { schemas, type ToolName } from "../security/validate.js";
+import { makeFirewallListRules, makeFirewallGetRule } from "./firewall.js";
+
+interface ToolRegistryEntry {
+  classification: Classification;
+  description: string;
+  factory: (client: OPNsenseClient) => (params: Record<string, unknown>) => Promise<unknown>;
+  dryRunFactory?: (client: OPNsenseClient) => (params: Record<string, unknown>) => Promise<unknown>;
+}
+
+const registry: Record<string, ToolRegistryEntry> = {
+  firewall_list_rules: {
+    classification: "read",
+    description: "List firewall rules, optionally filtered by interface",
+    factory: (client) => makeFirewallListRules(client),
+  },
+  firewall_get_rule: {
+    classification: "read",
+    description: "Get a single firewall rule by UUID",
+    factory: (client) => makeFirewallGetRule(client),
+  },
+};
+
+export function buildTools(client: OPNsenseClient): Map<string, ToolDefinition> {
+  const tools = new Map<string, ToolDefinition>();
+  for (const [name, entry] of Object.entries(registry)) {
+    tools.set(name, {
+      name,
+      classification: entry.classification,
+      handler: entry.factory(client),
+      dryRunHandler: entry.dryRunFactory?.(client),
+    });
+  }
+  return tools;
+}
+
+export function getToolSchemas(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
+  return Object.entries(registry).map(([name, entry]) => ({
+    name,
+    description: entry.description,
+    inputSchema: zodToJsonSchema(schemas[name as ToolName]),
+  }));
+}
+
+// Minimal Zod-to-JSON-Schema converter for MCP tool registration
+function zodToJsonSchema(schema: unknown): Record<string, unknown> {
+  const def = (schema as { _def: { typeName: string; shape?: () => Record<string, unknown>; [key: string]: unknown } })._def;
+
+  if (def.typeName === "ZodObject") {
+    const shape = def.shape!() as Record<string, unknown>;
+    const properties: Record<string, unknown> = {};
+    const required: string[] = [];
+    for (const [key, value] of Object.entries(shape)) {
+      properties[key] = zodToJsonSchema(value);
+      const valDef = (value as { _def: { typeName: string } })._def;
+      if (valDef.typeName !== "ZodOptional" && valDef.typeName !== "ZodDefault") {
+        required.push(key);
+      }
+    }
+    return { type: "object", properties, ...(required.length > 0 ? { required } : {}) };
+  }
+  if (def.typeName === "ZodString") return { type: "string" };
+  if (def.typeName === "ZodNumber") return { type: "number" };
+  if (def.typeName === "ZodBoolean") return { type: "boolean" };
+  if (def.typeName === "ZodEnum") return { type: "string", enum: (def as { values: string[] }).values };
+  if (def.typeName === "ZodOptional") return zodToJsonSchema((def as { innerType: unknown }).innerType);
+  if (def.typeName === "ZodDefault") {
+    const inner = zodToJsonSchema((def as { innerType: unknown }).innerType);
+    return { ...inner, default: (def as { defaultValue: () => unknown }).defaultValue() };
+  }
+  return { type: "string" };
+}
