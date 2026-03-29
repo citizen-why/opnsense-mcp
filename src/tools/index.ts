@@ -64,11 +64,11 @@ function zodToJsonSchema(schema: unknown): Record<string, unknown> {
   if (def.typeName === "ZodString") return { type: "string" };
   if (def.typeName === "ZodNumber") return { type: "number" };
   if (def.typeName === "ZodBoolean") return { type: "boolean" };
-  if (def.typeName === "ZodEnum") return { type: "string", enum: (def as { values: string[] }).values };
-  if (def.typeName === "ZodOptional") return zodToJsonSchema((def as { innerType: unknown }).innerType);
+  if (def.typeName === "ZodEnum") return { type: "string", enum: (def as unknown as { values: string[] }).values };
+  if (def.typeName === "ZodOptional") return zodToJsonSchema((def as unknown as { innerType: unknown }).innerType);
   if (def.typeName === "ZodDefault") {
-    const inner = zodToJsonSchema((def as { innerType: unknown }).innerType);
-    return { ...inner, default: (def as { defaultValue: () => unknown }).defaultValue() };
+    const inner = zodToJsonSchema((def as unknown as { innerType: unknown }).innerType);
+    return { ...inner, default: (def as unknown as { defaultValue: () => unknown }).defaultValue() };
   }
   return { type: "string" };
 }
