@@ -43,6 +43,50 @@ export function makeFirewallMatchTraffic(client: OPNsenseClient) {
   };
 }
 
+export function makeFirewallAddRule(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const rule = {
+      action: params.action,
+      interface: params.interface,
+      direction: params.direction,
+      ipprotocol: params.ipprotocol ?? "inet",
+      protocol: params.protocol,
+      source_net: params.source_net ?? "any",
+      source_port: params.source_port ?? "",
+      destination_net: params.destination_net ?? "any",
+      destination_port: params.destination_port ?? "",
+      gateway: params.gateway ?? "",
+      log: params.log ? "1" : "0",
+      description: params.description ?? "",
+      enabled: params.enabled !== false ? "1" : "0",
+    };
+
+    const addResult = await client.post<{ uuid: string }>("/firewall/filter/addRule", { rule });
+    await client.post("/firewall/filter/apply", {});
+
+    return {
+      uuid: addResult.uuid,
+      applied: true,
+      rule,
+      ansible_equivalent: {
+        description: params.description ?? "Firewall rule",
+        role: "opnsense",
+        variable_hint: "opnsense_firewall_rules",
+        task_snippet: [
+          `- action: ${rule.action}`,
+          `  interface: ${rule.interface}`,
+          `  direction: ${rule.direction}`,
+          `  protocol: ${rule.protocol}`,
+          rule.source_net !== "any" ? `  source: ${rule.source_net}` : null,
+          rule.destination_net !== "any" ? `  destination: ${rule.destination_net}` : null,
+          rule.destination_port ? `  port: ${rule.destination_port}` : null,
+          rule.description ? `  description: "${rule.description}"` : null,
+        ].filter(Boolean).join("\n"),
+      },
+    };
+  };
+}
+
 export function makeFirewallAudit(client: OPNsenseClient) {
   return async (params: Record<string, unknown>) => {
     const rules = await client.fetchAll<FirewallRule>("/firewall/filter/searchRule");

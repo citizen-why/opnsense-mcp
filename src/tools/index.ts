@@ -1,7 +1,7 @@
 import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
-import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit } from "./firewall.js";
+import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit, makeFirewallAddRule } from "./firewall.js";
 import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
 import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
@@ -82,6 +82,11 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "write-safe",
     description: "Create a configuration backup",
     factory: (client) => makeBackupCreate(client),
+  },
+  firewall_add_rule: {
+    classification: "write-safe",
+    description: "Add a new firewall rule (creates backup before applying)",
+    factory: (client) => makeFirewallAddRule(client),
   },
   firewall_match_traffic: {
     classification: "analyze",
