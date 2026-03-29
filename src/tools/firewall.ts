@@ -87,6 +87,75 @@ export function makeFirewallAddRule(client: OPNsenseClient) {
   };
 }
 
+export function makeFirewallDeleteRuleDryRun(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    const current = await client.get<FirewallRuleDetail>(`/firewall/filter/getRule/${encodeURIComponent(uuid)}`);
+    const rule = current.rule;
+    return {
+      preview: `Will DELETE rule: ${rule.action} ${rule.protocol} on ${rule.interface} — "${rule.description}"`,
+      currentState: rule,
+      message: "Pass confirm: true to execute this deletion.",
+    };
+  };
+}
+
+export function makeFirewallDeleteRule(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    await client.post(`/firewall/filter/delRule/${encodeURIComponent(uuid)}`, {});
+    await client.post("/firewall/filter/apply", {});
+    return {
+      deleted: true, uuid,
+      message: `Rule ${uuid} deleted and changes applied.`,
+      ansible_equivalent: { description: "Remove firewall rule", role: "opnsense", action: "Remove the corresponding entry from opnsense_firewall_rules" },
+    };
+  };
+}
+
+export function makeFirewallUpdateRuleDryRun(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    const current = await client.get<FirewallRuleDetail>(`/firewall/filter/getRule/${encodeURIComponent(uuid)}`);
+    const rule = current.rule;
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    for (const [key, value] of Object.entries(params)) {
+      if (key === "uuid" || key === "confirm") continue;
+      if (value !== undefined && rule[key] !== undefined) {
+        const currentVal = rule[key];
+        const newVal = typeof currentVal === "string" && typeof value === "boolean" ? (value ? "1" : "0") : value;
+        if (String(currentVal) !== String(newVal)) {
+          changes[key] = { from: currentVal, to: newVal };
+        }
+      }
+    }
+    const changeDesc = Object.entries(changes).map(([k, v]) => `${k}: "${v.from}" → "${v.to}"`).join(", ");
+    return {
+      preview: `Will UPDATE rule on ${rule.interface}: ${changeDesc || "no changes detected"}`,
+      currentState: rule, proposedChanges: changes,
+      message: "Pass confirm: true to execute this update.",
+    };
+  };
+}
+
+export function makeFirewallUpdateRule(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    const rule: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(params)) {
+      if (key === "uuid" || key === "confirm") continue;
+      if (value !== undefined) rule[key] = typeof value === "boolean" ? (value ? "1" : "0") : value;
+    }
+    await client.post(`/firewall/filter/setRule/${encodeURIComponent(uuid)}`, { rule });
+    await client.post("/firewall/filter/apply", {});
+    return {
+      updated: true, uuid,
+      message: `Rule ${uuid} updated and changes applied.`,
+      ansible_equivalent: { description: "Update firewall rule", role: "opnsense", action: "Update the corresponding entry in opnsense_firewall_rules", changes: rule },
+    };
+  };
+}
+
 export function makeFirewallAudit(client: OPNsenseClient) {
   return async (params: Record<string, unknown>) => {
     const rules = await client.fetchAll<FirewallRule>("/firewall/filter/searchRule");

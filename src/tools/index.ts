@@ -1,7 +1,7 @@
 import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
-import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit, makeFirewallAddRule } from "./firewall.js";
+import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit, makeFirewallAddRule, makeFirewallDeleteRule, makeFirewallDeleteRuleDryRun, makeFirewallUpdateRule, makeFirewallUpdateRuleDryRun } from "./firewall.js";
 import { makeDhcpListLeases, makeDhcpListStaticMaps, makeDhcpAddStaticMap } from "./dhcp.js";
 import { makeDnsListOverrides, makeDnsGetSettings, makeDnsAddOverride } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
@@ -97,6 +97,18 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "write-safe",
     description: "Add a new firewall rule (creates backup before applying)",
     factory: (client) => makeFirewallAddRule(client),
+  },
+  firewall_update_rule: {
+    classification: "write-destructive",
+    description: "Update an existing firewall rule (dry-run preview without confirm, backup + execute with confirm: true)",
+    factory: (client) => makeFirewallUpdateRule(client),
+    dryRunFactory: (client) => makeFirewallUpdateRuleDryRun(client),
+  },
+  firewall_delete_rule: {
+    classification: "write-destructive",
+    description: "Delete a firewall rule (dry-run preview without confirm, backup + execute with confirm: true)",
+    factory: (client) => makeFirewallDeleteRule(client),
+    dryRunFactory: (client) => makeFirewallDeleteRuleDryRun(client),
   },
   firewall_match_traffic: {
     classification: "analyze",
