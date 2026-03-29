@@ -1,10 +1,10 @@
 import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
-import { makeFirewallListRules, makeFirewallGetRule } from "./firewall.js";
+import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit } from "./firewall.js";
 import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
 import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
-import { makeInterfacesList, makeInterfacesGetArp } from "./interfaces.js";
+import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
 import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
 import { makeBackupList } from "./backup.js";
@@ -76,6 +76,21 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "List existing configuration backups",
     factory: (client) => makeBackupList(client),
+  },
+  firewall_match_traffic: {
+    classification: "analyze",
+    description: "Find firewall rules that would affect traffic between a source and destination (with optional port/protocol)",
+    factory: (client) => makeFirewallMatchTraffic(client),
+  },
+  firewall_audit: {
+    classification: "analyze",
+    description: "Audit firewall rules for disabled rules, overly broad rules, and potential issues",
+    factory: (client) => makeFirewallAudit(client),
+  },
+  interfaces_subnet_info: {
+    classification: "analyze",
+    description: "Find which interfaces/VLANs serve a given IP range",
+    factory: (client) => makeInterfacesSubnetInfo(client),
   },
 };
 
