@@ -4,6 +4,8 @@ import { schemas, type ToolName } from "../security/validate.js";
 import { makeFirewallListRules, makeFirewallGetRule } from "./firewall.js";
 import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
 import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
+import { makeInterfacesList, makeInterfacesGetArp } from "./interfaces.js";
+import { makeDiagnosticsRoutes } from "./diagnostics.js";
 
 interface ToolRegistryEntry {
   classification: Classification;
@@ -42,6 +44,21 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "Get Unbound DNS settings (forwarding, DNSSEC status)",
     factory: (client) => makeDnsGetSettings(client),
+  },
+  interfaces_list: {
+    classification: "read",
+    description: "List all network interfaces with status, IPs, and link state",
+    factory: (client) => makeInterfacesList(client),
+  },
+  interfaces_get_arp: {
+    classification: "read",
+    description: "Get ARP table entries, optionally filtered by interface or IP",
+    factory: (client) => makeInterfacesGetArp(client),
+  },
+  diagnostics_routes: {
+    classification: "read",
+    description: "Show the routing table, with optional text search",
+    factory: (client) => makeDiagnosticsRoutes(client),
   },
 };
 
