@@ -7,7 +7,7 @@ import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
 import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
-import { makeBackupList } from "./backup.js";
+import { makeBackupList, makeBackupCreate } from "./backup.js";
 import { makeExportState } from "./export.js";
 
 interface ToolRegistryEntry {
@@ -77,6 +77,11 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "List existing configuration backups",
     factory: (client) => makeBackupList(client),
+  },
+  backup_create: {
+    classification: "write-safe",
+    description: "Create a configuration backup",
+    factory: (client) => makeBackupCreate(client),
   },
   firewall_match_traffic: {
     classification: "analyze",
