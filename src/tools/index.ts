@@ -6,6 +6,8 @@ import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
 import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp } from "./interfaces.js";
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
+import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
+import { makeBackupList } from "./backup.js";
 
 interface ToolRegistryEntry {
   classification: Classification;
@@ -59,6 +61,21 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "Show the routing table, with optional text search",
     factory: (client) => makeDiagnosticsRoutes(client),
+  },
+  system_firmware_info: {
+    classification: "read",
+    description: "Get OPNsense firmware version, architecture, and pending updates",
+    factory: (client) => makeSystemFirmwareInfo(client),
+  },
+  system_service_status: {
+    classification: "read",
+    description: "List running services and their status, with optional search",
+    factory: (client) => makeSystemServiceStatus(client),
+  },
+  backup_list: {
+    classification: "read",
+    description: "List existing configuration backups",
+    factory: (client) => makeBackupList(client),
   },
 };
 
