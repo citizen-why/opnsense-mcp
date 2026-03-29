@@ -9,6 +9,7 @@ import { DenyList } from "./security/deny-list.js";
 import { classifyAndExecute } from "./security/classify.js";
 import { buildTools, getToolSchemas } from "./tools/index.js";
 import { schemas, type ToolName } from "./security/validate.js";
+import type { RuleFetcher } from "./security/deny-list.js";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,6 +32,13 @@ async function main() {
     return backupId;
   };
 
+  // Fetches the current state of a firewall rule so the deny-list can inspect
+  // properties (interface, destination) that may not be present in the call params.
+  const ruleFetcher: RuleFetcher = async (uuid: string) => {
+    type RuleDetail = { interface: string; destination_net: string; destination_port: string; source_net: string };
+    return client.get<RuleDetail>(`/firewall/filter/getRule/${encodeURIComponent(uuid)}`);
+  };
+
   const server = new McpServer({ name: "opnsense-mcp", version: "0.1.0" });
 
   for (const schema of getToolSchemas()) {
@@ -44,7 +52,7 @@ async function main() {
       schema.inputSchema as Record<string, unknown>,
       async (params: Record<string, unknown>) => {
         const parsed = zodSchema.parse(params);
-        const result = await classifyAndExecute(tool, parsed as Record<string, unknown>, audit, denyList, createBackup);
+        const result = await classifyAndExecute(tool, parsed as Record<string, unknown>, audit, denyList, createBackup, ruleFetcher);
         return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
       },
     );

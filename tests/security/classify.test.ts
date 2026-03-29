@@ -4,7 +4,7 @@ import { AuditLogger } from "../../src/security/audit.js";
 import { DenyList } from "../../src/security/deny-list.js";
 
 const mockAudit = { log: vi.fn() } as unknown as AuditLogger;
-const mockDenyList = { check: vi.fn().mockReturnValue({ denied: false }) } as unknown as DenyList;
+const mockDenyList = { check: vi.fn().mockResolvedValue({ denied: false }) } as unknown as DenyList;
 const mockBackupFn = vi.fn().mockResolvedValue("backup-123");
 
 describe("classifyAndExecute", () => {
@@ -43,7 +43,7 @@ describe("classifyAndExecute", () => {
   });
 
   it("blocks write-destructive when deny-list denies", async () => {
-    (mockDenyList.check as ReturnType<typeof vi.fn>).mockReturnValueOnce({
+    (mockDenyList.check as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       denied: true, ruleId: "protect-wan", description: "Cannot modify WAN",
     });
     const handler = vi.fn();

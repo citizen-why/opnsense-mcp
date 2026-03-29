@@ -1,5 +1,5 @@
 import type { AuditLogger } from "./audit.js";
-import type { DenyList } from "./deny-list.js";
+import type { DenyList, RuleFetcher } from "./deny-list.js";
 
 export type Classification = "read" | "analyze" | "write-safe" | "write-destructive";
 
@@ -16,12 +16,14 @@ export async function classifyAndExecute(
   audit: AuditLogger,
   denyList: DenyList,
   createBackup: () => Promise<string>,
+  ruleFetcher?: RuleFetcher,
 ): Promise<unknown> {
   const start = Date.now();
 
-  // Check deny-list for write operations
+  // Check deny-list for write operations.
+  // "analyze" is intentionally treated the same as "read": both are side-effect-free.
   if (tool.classification === "write-safe" || tool.classification === "write-destructive") {
-    const denyCheck = denyList.check(tool.name, params);
+    const denyCheck = await denyList.check(tool.name, params, ruleFetcher);
     if (denyCheck.denied) {
       audit.log({
         tool: tool.name, classification: tool.classification, params,

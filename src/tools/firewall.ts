@@ -5,7 +5,17 @@ export function makeFirewallListRules(client: OPNsenseClient) {
   return async (params: Record<string, unknown>) => {
     const rules = await client.fetchAll<FirewallRule>("/firewall/filter/searchRule");
     const iface = params.interface as string | undefined;
-    const filtered = iface ? rules.filter((r) => r.interface === iface) : rules;
+    let filtered = iface ? rules.filter((r) => r.interface === iface) : rules;
+    const search = params.search as string | undefined;
+    if (search) {
+      filtered = filtered.filter(
+        (r) =>
+          r.description?.includes(search) ||
+          r.source_net?.includes(search) ||
+          r.destination_net?.includes(search) ||
+          r.protocol?.includes(search),
+      );
+    }
     return { rules: filtered, total: filtered.length };
   };
 }
