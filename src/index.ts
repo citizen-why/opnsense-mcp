@@ -34,9 +34,12 @@ async function main() {
 
   // Fetches the current state of a firewall rule so the deny-list can inspect
   // properties (interface, destination) that may not be present in the call params.
+  // The OPNsense API wraps the rule in { rule: { ... } }, so we unwrap it here.
   const ruleFetcher: RuleFetcher = async (uuid: string) => {
-    type RuleDetail = { interface: string; destination_net: string; destination_port: string; source_net: string };
-    return client.get<RuleDetail>(`/firewall/filter/getRule/${encodeURIComponent(uuid)}`);
+    const resp = await client.get<{ rule: { interface: string; destination_net: string; destination_port: string; source_net: string } }>(
+      `/firewall/filter/getRule/${encodeURIComponent(uuid)}`
+    );
+    return resp.rule;
   };
 
   const server = new McpServer({ name: "opnsense-mcp", version: "0.1.0" });
