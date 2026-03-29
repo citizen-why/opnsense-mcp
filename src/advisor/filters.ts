@@ -1,7 +1,7 @@
 // src/advisor/filters.ts
 // Pure functions for subnet matching, port matching, and rule filtering. No API calls.
 
-interface RuleLike {
+export interface RuleLike {
   uuid: string;
   source_net: string;
   destination_net: string;
@@ -9,7 +9,6 @@ interface RuleLike {
   protocol: string;
   interface: string;
   sequence: string;
-  [key: string]: unknown;
 }
 
 function parseCidr(cidr: string): { base: number; maskBits: number } | null {
