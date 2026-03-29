@@ -2,6 +2,7 @@ import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
 import { makeFirewallListRules, makeFirewallGetRule } from "./firewall.js";
+import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
 
 interface ToolRegistryEntry {
   classification: Classification;
@@ -20,6 +21,16 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "Get a single firewall rule by UUID",
     factory: (client) => makeFirewallGetRule(client),
+  },
+  dhcp_list_leases: {
+    classification: "read",
+    description: "List active DHCP leases, optionally filtered by interface",
+    factory: (client) => makeDhcpListLeases(client),
+  },
+  dhcp_list_static_maps: {
+    classification: "read",
+    description: "List static DHCP mappings, optionally filtered by interface",
+    factory: (client) => makeDhcpListStaticMaps(client),
   },
 };
 
