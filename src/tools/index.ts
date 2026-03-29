@@ -3,6 +3,7 @@ import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
 import { makeFirewallListRules, makeFirewallGetRule } from "./firewall.js";
 import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
+import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
 
 interface ToolRegistryEntry {
   classification: Classification;
@@ -31,6 +32,16 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "read",
     description: "List static DHCP mappings, optionally filtered by interface",
     factory: (client) => makeDhcpListStaticMaps(client),
+  },
+  dns_list_overrides: {
+    classification: "read",
+    description: "List DNS host overrides in Unbound, with optional text search",
+    factory: (client) => makeDnsListOverrides(client),
+  },
+  dns_get_settings: {
+    classification: "read",
+    description: "Get Unbound DNS settings (forwarding, DNSSEC status)",
+    factory: (client) => makeDnsGetSettings(client),
   },
 };
 
