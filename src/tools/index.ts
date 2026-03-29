@@ -8,6 +8,7 @@ import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } fr
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
 import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
 import { makeBackupList } from "./backup.js";
+import { makeExportState } from "./export.js";
 
 interface ToolRegistryEntry {
   classification: Classification;
@@ -91,6 +92,11 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "analyze",
     description: "Find which interfaces/VLANs serve a given IP range",
     factory: (client) => makeInterfacesSubnetInfo(client),
+  },
+  opnsense_export_state: {
+    classification: "read",
+    description: "Export all managed OPNsense state as normalized JSON (for drift detection)",
+    factory: (client) => makeExportState(client),
   },
 };
 
