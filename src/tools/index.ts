@@ -2,8 +2,8 @@ import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
 import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit, makeFirewallAddRule } from "./firewall.js";
-import { makeDhcpListLeases, makeDhcpListStaticMaps } from "./dhcp.js";
-import { makeDnsListOverrides, makeDnsGetSettings } from "./dns.js";
+import { makeDhcpListLeases, makeDhcpListStaticMaps, makeDhcpAddStaticMap } from "./dhcp.js";
+import { makeDnsListOverrides, makeDnsGetSettings, makeDnsAddOverride } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
 import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
@@ -82,6 +82,16 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "write-safe",
     description: "Create a configuration backup",
     factory: (client) => makeBackupCreate(client),
+  },
+  dhcp_add_static_map: {
+    classification: "write-safe",
+    description: "Add a static DHCP mapping (creates backup before applying)",
+    factory: (client) => makeDhcpAddStaticMap(client),
+  },
+  dns_add_override: {
+    classification: "write-safe",
+    description: "Add a DNS host override in Unbound (creates backup before applying)",
+    factory: (client) => makeDnsAddOverride(client),
   },
   firewall_add_rule: {
     classification: "write-safe",

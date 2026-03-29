@@ -17,3 +17,33 @@ export function makeDnsGetSettings(client: OPNsenseClient) {
     return client.get<UnboundSettings>("/unbound/settings/get");
   };
 }
+
+export function makeDnsAddOverride(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const host = {
+      enabled: params.enabled !== false ? "1" : "0",
+      hostname: params.hostname,
+      domain: params.domain,
+      server: params.server,
+      description: params.description ?? "",
+    };
+    const result = await client.post<{ uuid: string }>("/unbound/settings/addHostOverride", { host });
+    await client.post("/unbound/service/reconfigure", {});
+    return {
+      uuid: result.uuid,
+      applied: true,
+      host,
+      ansible_equivalent: {
+        description: `DNS override: ${params.hostname}.${params.domain}`,
+        role: "opnsense",
+        variable_hint: "opnsense_dns_overrides",
+        task_snippet: [
+          `- hostname: "${host.hostname}"`,
+          `  domain: "${host.domain}"`,
+          `  server: "${host.server}"`,
+          host.description ? `  description: "${host.description}"` : null,
+        ].filter(Boolean).join("\n"),
+      },
+    };
+  };
+}

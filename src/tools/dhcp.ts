@@ -18,3 +18,33 @@ export function makeDhcpListStaticMaps(client: OPNsenseClient) {
     return { static_maps: filtered, total: filtered.length };
   };
 }
+
+export function makeDhcpAddStaticMap(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const staticmap = {
+      interface: params.interface,
+      mac: params.mac,
+      ipaddr: params.ipaddr,
+      hostname: params.hostname ?? "",
+      descr: params.description ?? "",
+    };
+    const result = await client.post<{ uuid: string }>("/dhcpv4/settings/addStaticMap", { staticmap });
+    await client.post("/dhcpv4/service/reconfigure", {});
+    return {
+      uuid: result.uuid,
+      applied: true,
+      staticmap,
+      ansible_equivalent: {
+        description: `DHCP static map: ${params.hostname ?? params.mac}`,
+        role: "opnsense",
+        variable_hint: "opnsense_dhcp_static_maps",
+        task_snippet: [
+          `- interface: ${staticmap.interface}`,
+          `  mac: "${staticmap.mac}"`,
+          `  ipaddr: "${staticmap.ipaddr}"`,
+          staticmap.hostname ? `  hostname: "${staticmap.hostname}"` : null,
+        ].filter(Boolean).join("\n"),
+      },
+    };
+  };
+}
