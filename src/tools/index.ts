@@ -2,8 +2,8 @@ import type { OPNsenseClient } from "../api/client.js";
 import type { ToolDefinition, Classification } from "../security/classify.js";
 import { schemas, type ToolName } from "../security/validate.js";
 import { makeFirewallListRules, makeFirewallGetRule, makeFirewallMatchTraffic, makeFirewallAudit, makeFirewallAddRule, makeFirewallDeleteRule, makeFirewallDeleteRuleDryRun, makeFirewallUpdateRule, makeFirewallUpdateRuleDryRun } from "./firewall.js";
-import { makeDhcpListLeases, makeDhcpListStaticMaps, makeDhcpAddStaticMap } from "./dhcp.js";
-import { makeDnsListOverrides, makeDnsGetSettings, makeDnsAddOverride } from "./dns.js";
+import { makeDhcpListLeases, makeDhcpListStaticMaps, makeDhcpAddStaticMap, makeDhcpDeleteStaticMap, makeDhcpDeleteStaticMapDryRun } from "./dhcp.js";
+import { makeDnsListOverrides, makeDnsGetSettings, makeDnsAddOverride, makeDnsDeleteOverride, makeDnsDeleteOverrideDryRun } from "./dns.js";
 import { makeInterfacesList, makeInterfacesGetArp, makeInterfacesSubnetInfo } from "./interfaces.js";
 import { makeDiagnosticsRoutes } from "./diagnostics.js";
 import { makeSystemFirmwareInfo, makeSystemServiceStatus } from "./system.js";
@@ -97,6 +97,18 @@ const registry: Record<string, ToolRegistryEntry> = {
     classification: "write-safe",
     description: "Add a new firewall rule (creates backup before applying)",
     factory: (client) => makeFirewallAddRule(client),
+  },
+  dhcp_delete_static_map: {
+    classification: "write-destructive",
+    description: "Delete a DHCP static mapping (dry-run preview without confirm, backup + execute with confirm: true)",
+    factory: (client) => makeDhcpDeleteStaticMap(client),
+    dryRunFactory: (client) => makeDhcpDeleteStaticMapDryRun(client),
+  },
+  dns_delete_override: {
+    classification: "write-destructive",
+    description: "Delete a DNS host override (dry-run preview without confirm, backup + execute with confirm: true)",
+    factory: (client) => makeDnsDeleteOverride(client),
+    dryRunFactory: (client) => makeDnsDeleteOverrideDryRun(client),
   },
   firewall_update_rule: {
     classification: "write-destructive",

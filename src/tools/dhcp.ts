@@ -19,6 +19,32 @@ export function makeDhcpListStaticMaps(client: OPNsenseClient) {
   };
 }
 
+export function makeDhcpDeleteStaticMapDryRun(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    const current = await client.get<{ staticmap: DhcpStaticMap }>(`/dhcpv4/settings/getStaticMap/${encodeURIComponent(uuid)}`);
+    const sm = current.staticmap;
+    return {
+      preview: `Will DELETE DHCP static map: ${sm.hostname || sm.mac} → ${sm.ipaddr}`,
+      currentState: sm,
+      message: "Pass confirm: true to execute this deletion.",
+    };
+  };
+}
+
+export function makeDhcpDeleteStaticMap(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    await client.post(`/dhcpv4/settings/delStaticMap/${encodeURIComponent(uuid)}`, {});
+    await client.post("/dhcpv4/service/reconfigure", {});
+    return {
+      deleted: true, uuid,
+      message: `Static map ${uuid} deleted and DHCP reconfigured.`,
+      ansible_equivalent: { description: "Remove DHCP static mapping", role: "opnsense", action: "Remove the corresponding entry from opnsense_dhcp_static_maps" },
+    };
+  };
+}
+
 export function makeDhcpAddStaticMap(client: OPNsenseClient) {
   return async (params: Record<string, unknown>) => {
     const staticmap = {

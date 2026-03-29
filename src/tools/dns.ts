@@ -18,6 +18,32 @@ export function makeDnsGetSettings(client: OPNsenseClient) {
   };
 }
 
+export function makeDnsDeleteOverrideDryRun(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    const current = await client.get<{ host: DnsHostOverride }>(`/unbound/settings/getHostOverride/${encodeURIComponent(uuid)}`);
+    const host = current.host;
+    return {
+      preview: `Will DELETE DNS override: ${host.hostname}.${host.domain} → ${host.server}`,
+      currentState: host,
+      message: "Pass confirm: true to execute this deletion.",
+    };
+  };
+}
+
+export function makeDnsDeleteOverride(client: OPNsenseClient) {
+  return async (params: Record<string, unknown>) => {
+    const uuid = params.uuid as string;
+    await client.post(`/unbound/settings/delHostOverride/${encodeURIComponent(uuid)}`, {});
+    await client.post("/unbound/service/reconfigure", {});
+    return {
+      deleted: true, uuid,
+      message: `DNS override ${uuid} deleted and Unbound reconfigured.`,
+      ansible_equivalent: { description: "Remove DNS host override", role: "opnsense", action: "Remove the corresponding entry from opnsense_dns_overrides" },
+    };
+  };
+}
+
 export function makeDnsAddOverride(client: OPNsenseClient) {
   return async (params: Record<string, unknown>) => {
     const host = {
